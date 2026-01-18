@@ -1,0 +1,2 @@
+pandas>=2.0
+espn-api>=0.43.0

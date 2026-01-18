@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "espn-fantasy-league-analyzer"
+version = "0.1.0"
+description = "Export and analyze ESPN Fantasy Football league data (CSV exports + lightweight analytics)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "John Judge"}]
+dependencies = [
+  "pandas>=2.0",
+  "espn-api>=0.43.0",
+]
+
+[project.scripts]
+ffdata = "ffdata.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
