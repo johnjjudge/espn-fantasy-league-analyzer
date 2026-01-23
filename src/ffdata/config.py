@@ -20,6 +20,22 @@ import os
 
 
 @dataclass(frozen=True)
+class LineupSettings:
+    """League lineup configuration for start/sit calculations."""
+
+    qb: int = 1
+    rb: int = 2
+    wr: int = 3
+    te: int = 1
+    flex: int = 1
+    dst: int = 1
+    k: int = 1
+    bench: int = 6
+    ir: int = 0
+    flex_positions: tuple[str, ...] = ("RB", "WR", "TE")
+
+
+@dataclass(frozen=True)
 class AppConfig:
     """Runtime configuration.
 
@@ -30,6 +46,7 @@ class AppConfig:
         swid: SWID cookie (secret). Required for private leagues.
         data_in_dir: Directory for user-provided inputs (ADP, season finish).
         data_out_dir: Directory for generated CSV outputs.
+        lineup_settings: League lineup configuration for start/sit analysis.
         log_level: Logging level name (e.g., INFO, DEBUG).
     """
 
@@ -39,6 +56,7 @@ class AppConfig:
     swid: str | None
     data_in_dir: Path
     data_out_dir: Path
+    lineup_settings: LineupSettings
     log_level: str = "INFO"
 
 
@@ -54,6 +72,9 @@ def load_config_from_env(*, default_data_root: Path | None = None) -> AppConfig:
         SWID
         DATA_IN_DIR (defaults to ./data_in)
         DATA_OUT_DIR (defaults to ./data_out)
+        LINEUP_QB, LINEUP_RB, LINEUP_WR, LINEUP_TE, LINEUP_FLEX, LINEUP_DST, LINEUP_K
+        LINEUP_BENCH, LINEUP_IR
+        FLEX_POSITIONS (comma-separated, defaults to RB,WR,TE)
         LOG_LEVEL (defaults to INFO)
 
     Raises:
@@ -84,6 +105,35 @@ def load_config_from_env(*, default_data_root: Path | None = None) -> AppConfig:
     data_in_dir = Path(os.getenv("DATA_IN_DIR", str(default_data_root / "data_in")))
     data_out_dir = Path(os.getenv("DATA_OUT_DIR", str(default_data_root / "data_out")))
 
+    def _get_int_env(name: str, default: int) -> int:
+        raw = os.getenv(name)
+        if raw is None or raw == "":
+            return default
+        try:
+            return int(raw)
+        except ValueError as exc:
+            raise ValueError(f"Invalid {name}: {raw!r}") from exc
+
+    flex_positions_raw = os.getenv("FLEX_POSITIONS", "RB,WR,TE")
+    flex_positions = tuple(
+        pos.strip().upper()
+        for pos in flex_positions_raw.split(",")
+        if pos.strip()
+    )
+
+    lineup_settings = LineupSettings(
+        qb=_get_int_env("LINEUP_QB", 1),
+        rb=_get_int_env("LINEUP_RB", 2),
+        wr=_get_int_env("LINEUP_WR", 3),
+        te=_get_int_env("LINEUP_TE", 1),
+        flex=_get_int_env("LINEUP_FLEX", 1),
+        dst=_get_int_env("LINEUP_DST", 1),
+        k=_get_int_env("LINEUP_K", 1),
+        bench=_get_int_env("LINEUP_BENCH", 6),
+        ir=_get_int_env("LINEUP_IR", 0),
+        flex_positions=flex_positions,
+    )
+
     return AppConfig(
         league_id=league_id,
         years=years,
@@ -91,5 +141,6 @@ def load_config_from_env(*, default_data_root: Path | None = None) -> AppConfig:
         swid=os.getenv("SWID") or None,
         data_in_dir=data_in_dir,
         data_out_dir=data_out_dir,
+        lineup_settings=lineup_settings,
         log_level=os.getenv("LOG_LEVEL", "INFO"),
     )
