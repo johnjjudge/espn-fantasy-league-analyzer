@@ -16,7 +16,12 @@ import argparse
 import logging
 from pathlib import Path
 
-from .analysis import calculate_start_sit_efficiency, evaluate_draft_performance
+from .analysis import (
+    build_start_sit_manager_rollup,
+    build_start_sit_cross_year_summary,
+    calculate_start_sit_efficiency,
+    evaluate_draft_performance,
+)
 from .config import load_config_from_env
 from .espn_client import EspnAuth
 from .exporters import export_league_season
@@ -114,8 +119,26 @@ def main(argv: list[str] | None = None) -> int:
         calculate_start_sit_efficiency(
             year=year,
             weekly_boxscores_path=cfg.data_out_dir / f"weekly_boxscores_{year}.csv",
+            weekly_rosters_path=cfg.data_out_dir / f"weekly_rosters_{year}.csv",
+            lineup_settings=cfg.lineup_settings,
             out_path=cfg.data_out_dir / f"start_sit_efficiency_{year}.csv",
+            out_summary_path=cfg.data_out_dir / f"start_sit_efficiency_manager_summary_{year}.csv",
+            out_weekly_rank_path=cfg.data_out_dir / f"start_sit_efficiency_weekly_rank_{year}.csv",
         )
+
+        summary_paths = [
+            cfg.data_out_dir / f"start_sit_efficiency_manager_summary_{year}.csv"
+            for year in cfg.years
+        ]
+        if any(path.exists() for path in summary_paths):
+            build_start_sit_cross_year_summary(
+                per_year_summary_paths=summary_paths,
+                out_path=cfg.data_out_dir / "start_sit_efficiency_manager_summary_all_years.csv",
+            )
+            build_start_sit_manager_rollup(
+                per_year_summary_paths=summary_paths,
+                out_path=cfg.data_out_dir / "start_sit_efficiency_manager_rollup_all_years.csv",
+            )
         return 0
 
     if args.command == "replace-managers":
@@ -151,12 +174,31 @@ def main(argv: list[str] | None = None) -> int:
                 )
 
             weekly_boxscores = cfg.data_out_dir / f"weekly_boxscores_{year}.csv"
-            if weekly_boxscores.exists():
+            weekly_rosters = cfg.data_out_dir / f"weekly_rosters_{year}.csv"
+            if weekly_boxscores.exists() and weekly_rosters.exists():
                 calculate_start_sit_efficiency(
                     year=year,
                     weekly_boxscores_path=weekly_boxscores,
+                    weekly_rosters_path=weekly_rosters,
+                    lineup_settings=cfg.lineup_settings,
                     out_path=cfg.data_out_dir / f"start_sit_efficiency_{year}.csv",
+                    out_summary_path=cfg.data_out_dir / f"start_sit_efficiency_manager_summary_{year}.csv",
+                    out_weekly_rank_path=cfg.data_out_dir / f"start_sit_efficiency_weekly_rank_{year}.csv",
                 )
+
+        summary_paths = [
+            cfg.data_out_dir / f"start_sit_efficiency_manager_summary_{year}.csv"
+            for year in cfg.years
+        ]
+        if any(path.exists() for path in summary_paths):
+            build_start_sit_cross_year_summary(
+                per_year_summary_paths=summary_paths,
+                out_path=cfg.data_out_dir / "start_sit_efficiency_manager_summary_all_years.csv",
+            )
+            build_start_sit_manager_rollup(
+                per_year_summary_paths=summary_paths,
+                out_path=cfg.data_out_dir / "start_sit_efficiency_manager_rollup_all_years.csv",
+            )
 
         replace_manager_names_in_csvs(directory=cfg.data_out_dir, manager_map=manager_map)
         return 0

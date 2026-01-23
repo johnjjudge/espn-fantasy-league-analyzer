@@ -23,6 +23,10 @@ This tool connects to an ESPN Fantasy Football league and exports season-level d
 ### Analyses
 - `draft_analysis_<year>.csv` + `draft_summary_<year>.csv`
 - `start_sit_efficiency_<year>.csv`
+- `start_sit_efficiency_manager_summary_<year>.csv`
+- `start_sit_efficiency_weekly_rank_<year>.csv`
+- `start_sit_efficiency_manager_summary_all_years.csv`
+- `start_sit_efficiency_manager_rollup_all_years.csv`
 
 ---
 
@@ -32,6 +36,17 @@ This tool connects to an ESPN Fantasy Football league and exports season-level d
 - An ESPN Fantasy Football league:
   - `LEAGUE_ID`
   - `ESPN_S2` and `SWID` cookies (for private leagues)
+
+## League lineup settings (optional)
+
+Defaults are: 1 QB, 2 RB, 3 WR, 1 TE, 1 FLEX, 1 DST, 1 K, 6 BENCH, 0 IR.
+
+You can override lineup settings via environment variables:
+
+- `LINEUP_QB`, `LINEUP_RB`, `LINEUP_WR`, `LINEUP_TE`
+- `LINEUP_FLEX`, `LINEUP_DST`, `LINEUP_K`
+- `LINEUP_BENCH`, `LINEUP_IR`
+- `FLEX_POSITIONS` (comma-separated, defaults to `RB,WR,TE`)
 
 ---
 
